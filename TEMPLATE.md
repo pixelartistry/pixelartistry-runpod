@@ -1,6 +1,6 @@
 # RunPod template — PixelArtistry · Trellis2 & Pixal3D
 
-**In the image:** ComfyUI v0.38.2 (native Trellis2 + Pixal3D nodes) · Python 3.12 · PyTorch 2.8 (CUDA 12.8) · xformers · flash-attn 2.8.3 · every package visualbruno's nodes need. Built by GitHub Actions, hosted free on GitHub's registry.
+**In the image:** ComfyUI v0.45.4 (native Trellis2 + Pixal3D nodes) · Python 3.12 · PyTorch 2.8 (CUDA 12.8) · xformers · flash-attn 2.8.3 · every package visualbruno's nodes need. Built by GitHub Actions, hosted free on GitHub's registry.
 
 **Fetched by each pod at start:** visualbruno/ComfyUI-Trellis2 (pinned to `b0e84c0`, 25 Sep 2026, still the newest commit) with its prebuilt wheels and 23 example workflows, plus meshlib. **Downloaded once into the volume:** the models.
 
@@ -29,9 +29,9 @@ console.runpod.io → **Templates** → **New Template**
 
 | Field | Value |
 |---|---|
-| Name | `PixelArtistry · Trellis2 & Pixal3D (ComfyUI)` |
+| Name | `PixelArtistry Trellis2 + Pixal3D (ComfyUI)` |
 | Type / Compute | Pod · NVIDIA GPU |
-| Container Image | `ghcr.io/pixelartistry/trellis2-pixal3d:v1.0.0` |
+| Container Image | `ghcr.io/pixelartistry/trellis2-pixal3d:v1.1.0` |
 | Container Start Command | *(leave empty)* |
 | Container Disk | 30 GB |
 | Volume Disk | 100 GB |
@@ -49,6 +49,8 @@ Environment variables:
 
 Leave `TRELLIS2_REF` out. The tested commit is built into `start.sh`.
 
+Leave `COMFYUI_ARGS` out too. `start.sh` already starts ComfyUI with `--enable-cors-header` set to the pod's own address. Without it, ComfyUI answers the Connect button with a 403 (an empty page), because the click comes from runpod.io. `CORS_ORIGIN=off` restores ComfyUI's default.
+
 | `MODELS` keyword | Downloads |
 |---|---|
 | *(always)* | DINOv3 encoder, shape + texture VAEs, MoGe, BiRefNet |
@@ -56,8 +58,9 @@ Leave `TRELLIS2_REF` out. The tested commit is built into `start.sh`.
 | `bf16` | Pixal3D bf16 (11 GB) + Trellis2 bf16 (10.3 GB) |
 | `multiview` | Pixal3D multiview in the precisions above (int8 5.6 GB, bf16 11 GB) |
 | `vb` | microsoft/TRELLIS.2-4B for visualbruno's nodes (DINOv3 follows on first run) |
+| `qwen` | Qwen-Image 2.1 int8, Qwen3-VL 8B int8 and the Qwen VAE (17.3 GB) for "PA_03 Multi-View from Prompt". Off by default; with it, set the volume to 125 GB |
 
-Save, then copy the template's share link. That link goes into Chapter 16 of the guide.
+Save, then copy the template's share link. That link goes into Chapter 20 of the handbook.
 
 ## 4. Test pod
 

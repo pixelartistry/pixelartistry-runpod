@@ -14,7 +14,7 @@
 FROM ubuntu:24.04
 
 # Must match requirements.lock — after changing it, run ./lock.sh
-ARG COMFYUI_REF=v0.38.2
+ARG COMFYUI_REF=v0.45.4
 ARG PYTHON_VERSION=3.12
 
 ENV DEBIAN_FRONTEND=noninteractive \

@@ -9,7 +9,7 @@ set -Eeuo pipefail
 
 # ---------- settings (override any of these with RunPod environment variables) ----------
 WS="${WORKSPACE:-/workspace}"
-MODELS="${MODELS:-int8 bf16 multiview vb}"                               # int8 | bf16 | multiview | vb
+MODELS="${MODELS:-int8 bf16 multiview vb}"                               # int8 | bf16 | multiview | vb | qwen
 TRELLIS2_REF="${TRELLIS2_REF:-b0e84c0f29857a444e8bcb5b9be2ea218e96efd0}" # visualbruno/ComfyUI-Trellis2 @ 2026-09-25 ("main" = always newest, untested)
 MESHLIB_VERSION="${MESHLIB_VERSION:-3.1.4.297}"
 WHEEL_TAG="${PA_WHEEL_TAG:-cu128torch2.8}"                               # set in the image; matches its PyTorch
@@ -17,6 +17,10 @@ WHEEL_INDEX="https://pozzettiandrea.github.io/cuda-wheels/"                # Poz
 COMFY_PORT="${COMFY_PORT:-8188}"
 FILES_PORT="${FILES_PORT:-8080}"
 COMFYUI_ARGS="${COMFYUI_ARGS:-}"
+# ComfyUI answers 403 (an empty page) to page loads that come from another site, and RunPod's Connect button
+# opens it from runpod.io. Allowing the pod's own address as CORS origin switches that check off. Set CORS_ORIGIN=off
+# to keep ComfyUI's default; then open the ComfyUI link by pasting it into a new tab.
+CORS_ORIGIN="${CORS_ORIGIN:-https://${RUNPOD_POD_ID:-localhost}-${COMFY_PORT:-8188}.proxy.runpod.net}"
 
 COMFY=/opt/ComfyUI
 PY=/opt/venv/bin/python
@@ -124,6 +128,11 @@ if has vb && [[ ! -f "$M/microsoft/TRELLIS.2-4B/.pa_complete" ]]; then   # visua
   "$PY" -c "from huggingface_hub import snapshot_download as s; s('microsoft/TRELLIS.2-4B', local_dir='$M/microsoft/TRELLIS.2-4B')"
   touch "$M/microsoft/TRELLIS.2-4B/.pa_complete"
 fi
+if has qwen; then   # Qwen-Image 2.1 for "PA_03 Multi-View from Prompt" (about 17 GB more, use a 125 GB volume)
+  get Comfy-Org/Qwen-Image-2.1 diffusion_models/qwen_image_2.1_int8_convrot.safetensors
+  get Comfy-Org/Qwen-Image-2.1 text_encoders/qwen3vl_8b_int8_convrot.safetensors
+  get Comfy-Org/Qwen-Image-2.1 vae/qwen_image_2.1_vae_bf16.safetensors
+fi
 du -sh "$M" 2>/dev/null | sed 's/^/   models on disk: /' || true
 
 # ---------- 5/5 example workflows, download page, ComfyUI ----------
@@ -160,9 +169,10 @@ nohup "$PY" -m http.server "$FILES_PORT" --bind 0.0.0.0 --directory "$WS/output"
 log "5/5 Starting ComfyUI"
 log "Open it from RunPod: Connect -> HTTP Service [Port $COMFY_PORT]. Your files: HTTP Service [Port $FILES_PORT]."
 log "PixelArtistry workflows: drag the PA_*.json files onto the canvas, then Ctrl+S to keep them in the Workflows sidebar."
+CORS=(); [[ "$CORS_ORIGIN" == off ]] || CORS=(--enable-cors-header "$CORS_ORIGIN")
 cd "$COMFY"
 # shellcheck disable=SC2086
-exec "$PY" main.py --listen 0.0.0.0 --port "$COMFY_PORT" \
+exec "$PY" main.py --listen 0.0.0.0 --port "$COMFY_PORT" "${CORS[@]}" \
   --models-directory "$M" --user-directory "$WS/user" \
   --input-directory "$WS/input" --output-directory "$WS/output" \
   $COMFYUI_ARGS
